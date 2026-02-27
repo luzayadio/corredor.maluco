@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /Build/
+Disallow: /StreamingAssets/
+
+Sitemap: https://corredormaluco.vercel.app/sitemap.xml
