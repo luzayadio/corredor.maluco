@@ -59,95 +59,195 @@
     <style>
       /* === Reset === */
       *, *::before, *::after { box-sizing: border-box; }
-      body { margin: 0; padding: 0; background: #1a1a2e; color: #eaeaea; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+      body {
+        margin: 0; padding: 0;
+        background: #0e0e1a;
+        color: #eaeaea;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        cursor: none;
+      }
+
+      /* === Custom Cursor === */
+      .cursor-dot {
+        position: fixed;
+        width: 8px; height: 8px;
+        background: #e94560;
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 9999;
+        transform: translate(-50%, -50%);
+        transition: transform 0.1s ease, opacity 0.3s ease;
+      }
+      .cursor-ring {
+        position: fixed;
+        width: 36px; height: 36px;
+        border: 2px solid rgba(233, 69, 96, 0.5);
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 9998;
+        transform: translate(-50%, -50%);
+        transition: width 0.2s ease, height 0.2s ease, border-color 0.2s ease;
+      }
+      .cursor-ring.hover {
+        width: 52px; height: 52px;
+        border-color: #e94560;
+      }
+      .cursor-dot.click {
+        transform: translate(-50%, -50%) scale(2.5);
+      }
 
       /* === Landing Screen === */
       #landing-screen {
         position: fixed; inset: 0; z-index: 100;
         display: flex; align-items: center; justify-content: center;
-        background: linear-gradient(135deg, #1a1a2e 0%, #0f3460 100%);
-        transition: opacity 0.4s ease;
+        background: #0e0e1a;
+        transition: opacity 0.5s ease;
         touch-action: manipulation;
+        overflow: hidden;
       }
       #landing-screen.fade-out { opacity: 0; pointer-events: none; }
+
+      /* Floating particles */
+      .particle {
+        position: absolute;
+        width: 4px; height: 4px;
+        background: rgba(233, 69, 96, 0.15);
+        border-radius: 50%;
+        animation: float linear infinite;
+      }
+      @keyframes float {
+        0% { transform: translateY(100vh) scale(0); opacity: 0; }
+        10% { opacity: 1; }
+        90% { opacity: 1; }
+        100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+      }
 
       .landing-content {
         text-align: center;
         padding: 2rem;
-        max-width: 600px;
+        max-width: 560px;
         width: 90%;
+        position: relative;
+        z-index: 1;
       }
 
       .landing-title {
-        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
         font-weight: 900;
-        font-size: clamp(3rem, 8vw, 5rem);
-        line-height: 1;
-        letter-spacing: -0.02em;
+        font-size: clamp(3.5rem, 10vw, 6rem);
+        line-height: 0.9;
+        letter-spacing: -0.03em;
         text-transform: uppercase;
-        margin: 0 0 1rem;
-        color: #eaeaea;
+        margin: 0 0 0.5rem;
+        color: #fff;
       }
-      .landing-title span { color: #e94560; }
-
-      .landing-description {
-        font-size: clamp(0.95rem, 2.5vw, 1.15rem);
-        line-height: 1.6;
-        color: #b0b0c8;
-        margin: 0 0 1.5rem;
+      .landing-title span {
+        color: #e94560;
+        display: block;
       }
 
-      /* Controls */
-      .landing-controls {
-        display: flex; gap: 1.5rem;
-        justify-content: center; flex-wrap: wrap;
+      .landing-subtitle {
+        font-size: clamp(0.85rem, 2vw, 1rem);
+        color: #555570;
+        margin: 0 0 2.5rem;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        font-weight: 500;
+      }
+
+      /* Instruction card */
+      .instruction-card {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        border-radius: 12px;
+        padding: 1.5rem 2rem;
         margin-bottom: 2rem;
       }
-      .control-group {
-        display: flex; align-items: center; gap: 0.35rem;
-        font-size: 0.9rem; color: #8888aa;
+      .instruction-label {
+        font-size: 0.75rem;
+        color: #555570;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        margin: 0 0 0.75rem;
       }
-      .control-label { margin-left: 0.5rem; font-size: 0.8rem; color: #666680; }
-      kbd {
-        display: inline-block; padding: 0.2rem 0.5rem;
-        background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
-        border-radius: 4px; font-family: ui-monospace, 'Cascadia Code', 'Courier New', monospace; font-size: 0.8rem; color: #ccc;
+      .instruction-key {
+        display: inline-flex;
+        align-items: center;
+        gap: 1rem;
+      }
+      .instruction-key kbd {
+        display: inline-block;
+        padding: 0.6rem 1.6rem;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-bottom: 3px solid rgba(255, 255, 255, 0.15);
+        border-radius: 8px;
+        font-family: ui-monospace, 'Cascadia Code', 'Courier New', monospace;
+        font-size: 1rem;
+        color: #eaeaea;
+        letter-spacing: 0.05em;
+        animation: pulse-key 2.5s ease-in-out infinite;
+      }
+      @keyframes pulse-key {
+        0%, 100% { border-bottom-color: rgba(255, 255, 255, 0.15); }
+        50% { border-bottom-color: rgba(233, 69, 96, 0.6); }
+      }
+      .instruction-key .key-action {
+        font-size: 0.95rem;
+        color: #8888aa;
+        font-weight: 500;
       }
 
       /* Play button */
       #btn-play {
         display: inline-block;
-        padding: 1rem 3rem;
-        min-height: 56px; min-width: 200px;
+        padding: 1rem 3.5rem;
+        min-height: 56px; min-width: 220px;
         font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-        font-weight: 700; font-size: 1.4rem;
-        letter-spacing: 0.03em;
+        font-weight: 700; font-size: 1.2rem;
+        letter-spacing: 0.1em;
         text-transform: uppercase;
-        color: #fff; background: #e94560;
-        border: none; border-radius: 8px; cursor: pointer;
-        transition: transform 0.15s ease, box-shadow 0.15s ease;
+        color: #fff;
+        background: #e94560;
+        border: none; border-radius: 8px;
+        cursor: none;
+        transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
         touch-action: manipulation;
+        position: relative;
+        overflow: hidden;
       }
-      #btn-play:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(233,69,96,0.4); }
+      #btn-play::after {
+        content: '';
+        position: absolute; inset: 0;
+        background: rgba(255, 255, 255, 0);
+        transition: background 0.15s ease;
+      }
+      #btn-play:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 32px rgba(233, 69, 96, 0.35);
+      }
+      #btn-play:hover::after { background: rgba(255, 255, 255, 0.08); }
       #btn-play:active { transform: translateY(0); }
 
       .landing-download-notice {
-        margin: 1rem 0 0; font-size: 0.8rem; color: #666680;
+        margin: 1rem 0 0; font-size: 0.75rem; color: #444458;
       }
 
       .landing-credits {
-        margin-top: 2rem; font-size: 0.85rem; color: #555570;
+        margin-top: 2.5rem;
+        font-size: 0.8rem;
+        color: #333348;
       }
-      .landing-credits strong { color: #8888aa; }
+      .landing-credits strong { color: #555570; }
 
       /* === Rotate Overlay (mobile portrait) === */
       #rotate-overlay {
         display: none; position: fixed; inset: 0; z-index: 200;
-        background: rgba(15,15,30,0.95);
+        background: #0e0e1a;
         align-items: center; justify-content: center; text-align: center;
       }
-      .rotate-icon { font-size: 3rem; margin-bottom: 1rem; }
-      .rotate-content p { font-size: 1.1rem; color: #b0b0c8; }
+      .rotate-icon { font-size: 3rem; margin-bottom: 1rem; color: #e94560; }
+      .rotate-content p { font-size: 1.1rem; color: #8888aa; }
 
       @media (orientation: portrait) and (max-width: 768px) {
         #rotate-overlay { display: flex; }
@@ -160,21 +260,22 @@
       #error-overlay {
         position: fixed; inset: 0; z-index: 150;
         display: flex; align-items: center; justify-content: center;
-        background: rgba(15,15,30,0.95);
+        background: rgba(14, 14, 26, 0.97);
       }
       .error-content {
         text-align: center; padding: 2rem;
-        background: #16213e; border-radius: 12px;
+        background: #141424; border: 1px solid rgba(255,255,255,0.06);
+        border-radius: 12px;
         max-width: 480px; width: 90%;
       }
       .error-content h2 { font-weight: 900; color: #e94560; margin: 0 0 1rem; }
-      .error-content p { color: #b0b0c8; margin: 0 0 1.5rem; line-height: 1.5; }
+      .error-content p { color: #8888aa; margin: 0 0 1.5rem; line-height: 1.5; }
       #btn-retry {
         padding: 0.75rem 2rem; min-height: 48px;
         font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
         font-weight: 700; font-size: 1.1rem;
-        color: #fff; background: #e94560; border: none; border-radius: 6px; cursor: pointer;
-        touch-action: manipulation;
+        color: #fff; background: #e94560; border: none; border-radius: 6px;
+        cursor: none; touch-action: manipulation;
       }
       #btn-retry:hover { box-shadow: 0 4px 16px rgba(233,69,96,0.4); }
 
@@ -183,7 +284,7 @@
       #unity-container.unity-desktop { left: 50%; top: 50%; transform: translate(-50%, -50%); }
       #unity-container.unity-mobile { position: fixed; width: 100%; height: 100%; }
 
-      #unity-canvas { background: #1a1a2e; }
+      #unity-canvas { background: #0e0e1a; cursor: default; }
       .unity-mobile #unity-canvas { width: 100%; height: 100%; }
 
       /* === Loading Bar === */
@@ -196,20 +297,20 @@
         letter-spacing: -0.02em; text-transform: uppercase;
       }
       #unity-progress-bar-empty {
-        width: 280px; height: 14px;
-        background: rgba(255,255,255,0.08); border-radius: 7px; overflow: hidden;
+        width: 280px; height: 6px;
+        background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden;
       }
       #unity-progress-bar-full {
         width: 0%; height: 100%;
-        background: linear-gradient(90deg, #e94560, #0f3460);
-        border-radius: 7px; transition: width 0.3s ease;
+        background: #e94560;
+        border-radius: 3px; transition: width 0.3s ease;
       }
       #loading-percentage {
         font-family: ui-monospace, 'Cascadia Code', 'Courier New', monospace;
-        font-size: 1rem; color: #eaeaea;
+        font-size: 0.9rem; color: #555570;
       }
       #loading-tip {
-        font-size: 0.9rem; color: #8888aa;
+        font-size: 0.85rem; color: #444458;
         min-height: 1.4em;
         transition: opacity 0.3s ease;
       }
@@ -236,37 +337,48 @@
         z-index: 50; display: none;
       }
 
-      /* === Utility === */
-      @media (max-width: 480px) {
-        .landing-controls { flex-direction: column; align-items: center; }
+      /* === Mobile: restore default cursor === */
+      @media (hover: none) and (pointer: coarse) {
+        body { cursor: default; }
+        #btn-play, #btn-retry { cursor: default; }
+        .cursor-dot, .cursor-ring { display: none !important; }
       }
     </style>
   </head>
   <body>
-    <!-- Landing Screen (Gate de Download) -->
-    <div id="landing-screen">
-      <div class="landing-content">
-        <h1 class="landing-title">Corredor<br><span>Maluco</span></h1>
-        <p class="landing-description">Corre, salta e desvia-te dos obstáculos neste corredor infinito! Um jogo WebGL desenvolvido para a disciplina de Sistemas Multimédia.</p>
+    <!-- Custom cursor -->
+    <div class="cursor-dot" id="cursor-dot"></div>
+    <div class="cursor-ring" id="cursor-ring"></div>
 
-        <div class="landing-controls">
-          <div class="control-group">
-            <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>
-            <span>ou</span>
-            <kbd>&larr;</kbd><kbd>&uarr;</kbd><kbd>&darr;</kbd><kbd>&rarr;</kbd>
-            <span class="control-label">Mover</span>
-          </div>
-          <div class="control-group">
+    <!-- Landing Screen -->
+    <div id="landing-screen">
+      <!-- Floating particles -->
+      <div class="particle" style="left:12%;width:3px;height:3px;animation-duration:8s;animation-delay:0s"></div>
+      <div class="particle" style="left:28%;width:5px;height:5px;animation-duration:12s;animation-delay:2s"></div>
+      <div class="particle" style="left:45%;width:3px;height:3px;animation-duration:9s;animation-delay:4s"></div>
+      <div class="particle" style="left:62%;width:4px;height:4px;animation-duration:11s;animation-delay:1s"></div>
+      <div class="particle" style="left:78%;width:3px;height:3px;animation-duration:10s;animation-delay:3s"></div>
+      <div class="particle" style="left:90%;width:5px;height:5px;animation-duration:13s;animation-delay:5s"></div>
+      <div class="particle" style="left:35%;width:4px;height:4px;animation-duration:14s;animation-delay:6s"></div>
+      <div class="particle" style="left:55%;width:3px;height:3px;animation-duration:7s;animation-delay:1.5s"></div>
+
+      <div class="landing-content">
+        <h1 class="landing-title">Corredor<span>Maluco</span></h1>
+        <p class="landing-subtitle">Sistemas Multimédia</p>
+
+        <div class="instruction-card">
+          <p class="instruction-label">Como jogar</p>
+          <div class="instruction-key">
             <kbd>Espaço</kbd>
-            <span class="control-label">Saltar</span>
+            <span class="key-action">Saltar</span>
           </div>
         </div>
 
         <button id="btn-play" type="button">Jogar</button>
-        <p class="landing-download-notice">O jogo necessita de descarregar ~74 MB</p>
+        <p class="landing-download-notice">~74 MB para descarregar</p>
 
         <footer class="landing-credits">
-          Desenvolvido por <strong>Alberto Có</strong> &amp; <strong>Luzayadio Vila</strong>
+          <strong>Alberto Có</strong> &amp; <strong>Luzayadio Vila</strong>
         </footer>
       </div>
     </div>
@@ -308,9 +420,46 @@
     </div>
 
     <script>
-      // Tips rotativas durante loading
+      // === Custom Cursor ===
+      (function() {
+        var dot = document.getElementById('cursor-dot');
+        var ring = document.getElementById('cursor-ring');
+        var mouseX = 0, mouseY = 0;
+        var ringX = 0, ringY = 0;
+        var isTouchDevice = 'ontouchstart' in window;
+
+        if (isTouchDevice) return;
+
+        document.addEventListener('mousemove', function(e) {
+          mouseX = e.clientX;
+          mouseY = e.clientY;
+          dot.style.left = mouseX + 'px';
+          dot.style.top = mouseY + 'px';
+        });
+
+        function animateRing() {
+          ringX += (mouseX - ringX) * 0.15;
+          ringY += (mouseY - ringY) * 0.15;
+          ring.style.left = ringX + 'px';
+          ring.style.top = ringY + 'px';
+          requestAnimationFrame(animateRing);
+        }
+        animateRing();
+
+        // Hover effect on interactive elements
+        var hoverTargets = document.querySelectorAll('button, a, kbd');
+        hoverTargets.forEach(function(el) {
+          el.addEventListener('mouseenter', function() { ring.classList.add('hover'); });
+          el.addEventListener('mouseleave', function() { ring.classList.remove('hover'); });
+        });
+
+        // Click effect
+        document.addEventListener('mousedown', function() { dot.classList.add('click'); });
+        document.addEventListener('mouseup', function() { dot.classList.remove('click'); });
+      })();
+
+      // === Tips rotativas durante loading ===
       var loadingTips = [
-        'Utiliza as setas ou WASD para te moveres',
         'Prime Espaço para saltar',
         'Desvia-te dos obstáculos!',
         'Quanto mais longe fores, maior a pontuação',
@@ -400,6 +549,13 @@
 
       // Play button — gate de download
       document.getElementById('btn-play').addEventListener('click', function() {
+        // Hide custom cursor when game starts
+        document.body.style.cursor = 'default';
+        var dot = document.getElementById('cursor-dot');
+        var ring = document.getElementById('cursor-ring');
+        if (dot) dot.style.display = 'none';
+        if (ring) ring.style.display = 'none';
+
         landingScreen.classList.add('fade-out');
         setTimeout(function() {
           landingScreen.style.display = 'none';
@@ -407,7 +563,7 @@
           document.querySelector("#unity-loading-bar").style.display = "flex";
           startTips();
           loadUnity();
-        }, 400);
+        }, 500);
       });
 
       function loadUnity() {
