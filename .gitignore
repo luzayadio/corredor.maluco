@@ -1,0 +1,25 @@
+# IDE e Editores
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Sistema
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# Configuração local
+.claude/
+
+# Logs
+*.log
+
+# Dependências
+node_modules/
+
+# Temporários
+*.tmp
+*.bak
+.vercel

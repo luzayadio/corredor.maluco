@@ -1,37 +1,491 @@
 <!DOCTYPE html>
-<html lang="en-us">
+<html lang="pt">
   <head>
     <meta charset="utf-8">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <title>Unity Web Player | Corredor Maluco</title>
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes">
+
+    <!-- SEO -->
+    <title>Corredor Maluco — Jogo WebGL | Sistemas Multimédia</title>
+    <meta name="description" content="Corredor Maluco é um jogo WebGL desenvolvido para a disciplina de Sistemas Multimédia. Corre, salta e desvia-te dos obstáculos neste corredor infinito!">
+    <link rel="canonical" href="https://corredormaluco.vercel.app/">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Corredor Maluco — Jogo WebGL">
+    <meta property="og:description" content="Corre, salta e desvia-te dos obstáculos neste corredor infinito! Jogo WebGL para Sistemas Multimédia.">
+    <meta property="og:image" content="https://corredormaluco.vercel.app/TemplateData/og-image.svg">
+    <meta property="og:url" content="https://corredormaluco.vercel.app/">
+    <meta property="og:locale" content="pt_PT">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Corredor Maluco — Jogo WebGL">
+    <meta name="twitter:description" content="Corre, salta e desvia-te dos obstáculos neste corredor infinito!">
+    <meta name="twitter:image" content="https://corredormaluco.vercel.app/TemplateData/og-image.svg">
+
+    <!-- PWA -->
+    <meta name="theme-color" content="#e94560">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="manifest.json">
+
+    <!-- Favicon & Icons -->
+    <link rel="icon" type="image/svg+xml" href="TemplateData/favicon.svg">
     <link rel="shortcut icon" href="TemplateData/favicon.ico">
-    <link rel="stylesheet" href="TemplateData/style.css">
+
+    <!-- Preload Unity loader -->
+    <link rel="preload" href="Build/webBuild.loader.js" as="script">
+
+    <!-- JSON-LD Structured Data -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "VideoGame",
+      "name": "Corredor Maluco",
+      "description": "Jogo WebGL desenvolvido para a disciplina de Sistemas Multimédia. Corre, salta e desvia-te dos obstáculos!",
+      "genre": "Endless Runner",
+      "gamePlatform": "Web Browser",
+      "applicationCategory": "Game",
+      "operatingSystem": "Any",
+      "author": [
+        { "@type": "Person", "name": "Alberto Có" },
+        { "@type": "Person", "name": "Luzayadio Vila" }
+      ],
+      "url": "https://corredormaluco.vercel.app/"
+    }
+    </script>
+
+    <style>
+      /* === Reset === */
+      *, *::before, *::after { box-sizing: border-box; }
+      body {
+        margin: 0; padding: 0;
+        background: #0e0e1a;
+        color: #eaeaea;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        cursor: none;
+      }
+
+      /* === Custom Cursor === */
+      .cursor-dot {
+        position: fixed;
+        width: 8px; height: 8px;
+        background: #e94560;
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 9999;
+        transform: translate(-50%, -50%);
+        transition: transform 0.1s ease, opacity 0.3s ease;
+      }
+      .cursor-ring {
+        position: fixed;
+        width: 36px; height: 36px;
+        border: 2px solid rgba(233, 69, 96, 0.5);
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 9998;
+        transform: translate(-50%, -50%);
+        transition: width 0.2s ease, height 0.2s ease, border-color 0.2s ease;
+      }
+      .cursor-ring.hover {
+        width: 52px; height: 52px;
+        border-color: #e94560;
+      }
+      .cursor-dot.click {
+        transform: translate(-50%, -50%) scale(2.5);
+      }
+
+      /* === Landing Screen === */
+      #landing-screen {
+        position: fixed; inset: 0; z-index: 100;
+        display: flex; align-items: center; justify-content: center;
+        background: #0e0e1a;
+        transition: opacity 0.5s ease;
+        touch-action: manipulation;
+        overflow: hidden;
+      }
+      #landing-screen.fade-out { opacity: 0; pointer-events: none; }
+
+      /* Floating particles */
+      .particle {
+        position: absolute;
+        width: 4px; height: 4px;
+        background: rgba(233, 69, 96, 0.15);
+        border-radius: 50%;
+        animation: float linear infinite;
+      }
+      @keyframes float {
+        0% { transform: translateY(100vh) scale(0); opacity: 0; }
+        10% { opacity: 1; }
+        90% { opacity: 1; }
+        100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+      }
+
+      .landing-content {
+        text-align: center;
+        padding: 2rem;
+        max-width: 560px;
+        width: 90%;
+        position: relative;
+        z-index: 1;
+      }
+
+      .landing-title {
+        font-weight: 900;
+        font-size: clamp(3.5rem, 10vw, 6rem);
+        line-height: 0.9;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+        margin: 0 0 0.5rem;
+        color: #fff;
+      }
+      .landing-title span {
+        color: #e94560;
+        display: block;
+      }
+
+      .landing-subtitle {
+        font-size: clamp(0.85rem, 2vw, 1rem);
+        color: #555570;
+        margin: 0 0 2.5rem;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        font-weight: 500;
+      }
+
+      /* Instruction card */
+      .instruction-card {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        border-radius: 12px;
+        padding: 1.5rem 2rem;
+        margin-bottom: 2rem;
+      }
+      .instruction-label {
+        font-size: 0.75rem;
+        color: #555570;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        margin: 0 0 0.75rem;
+      }
+      .instruction-key {
+        display: inline-flex;
+        align-items: center;
+        gap: 1rem;
+      }
+      .instruction-key kbd {
+        display: inline-block;
+        padding: 0.6rem 1.6rem;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-bottom: 3px solid rgba(255, 255, 255, 0.15);
+        border-radius: 8px;
+        font-family: ui-monospace, 'Cascadia Code', 'Courier New', monospace;
+        font-size: 1rem;
+        color: #eaeaea;
+        letter-spacing: 0.05em;
+        animation: pulse-key 2.5s ease-in-out infinite;
+      }
+      @keyframes pulse-key {
+        0%, 100% { border-bottom-color: rgba(255, 255, 255, 0.15); }
+        50% { border-bottom-color: rgba(233, 69, 96, 0.6); }
+      }
+      .instruction-key .key-action {
+        font-size: 0.95rem;
+        color: #8888aa;
+        font-weight: 500;
+      }
+
+      /* Play button */
+      #btn-play {
+        display: inline-block;
+        padding: 1rem 3.5rem;
+        min-height: 56px; min-width: 220px;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        font-weight: 700; font-size: 1.2rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #fff;
+        background: #e94560;
+        border: none; border-radius: 8px;
+        cursor: none;
+        transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+        touch-action: manipulation;
+        position: relative;
+        overflow: hidden;
+      }
+      #btn-play::after {
+        content: '';
+        position: absolute; inset: 0;
+        background: rgba(255, 255, 255, 0);
+        transition: background 0.15s ease;
+      }
+      #btn-play:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 32px rgba(233, 69, 96, 0.35);
+      }
+      #btn-play:hover::after { background: rgba(255, 255, 255, 0.08); }
+      #btn-play:active { transform: translateY(0); }
+
+      .landing-download-notice {
+        margin: 1rem 0 0; font-size: 0.75rem; color: #444458;
+      }
+
+      .landing-credits {
+        margin-top: 2.5rem;
+        font-size: 0.8rem;
+        color: #333348;
+      }
+      .landing-credits strong { color: #555570; }
+
+      /* === Rotate Overlay (mobile portrait) === */
+      #rotate-overlay {
+        display: none; position: fixed; inset: 0; z-index: 200;
+        background: #0e0e1a;
+        align-items: center; justify-content: center; text-align: center;
+      }
+      .rotate-icon { font-size: 3rem; margin-bottom: 1rem; color: #e94560; }
+      .rotate-content p { font-size: 1.1rem; color: #8888aa; }
+
+      @media (orientation: portrait) and (max-width: 768px) {
+        #rotate-overlay { display: flex; }
+      }
+      @media (orientation: landscape) {
+        #rotate-overlay { display: none !important; }
+      }
+
+      /* === Error Overlay === */
+      #error-overlay {
+        position: fixed; inset: 0; z-index: 150;
+        display: flex; align-items: center; justify-content: center;
+        background: rgba(14, 14, 26, 0.97);
+      }
+      .error-content {
+        text-align: center; padding: 2rem;
+        background: #141424; border: 1px solid rgba(255,255,255,0.06);
+        border-radius: 12px;
+        max-width: 480px; width: 90%;
+      }
+      .error-content h2 { font-weight: 900; color: #e94560; margin: 0 0 1rem; }
+      .error-content p { color: #8888aa; margin: 0 0 1.5rem; line-height: 1.5; }
+      #btn-retry {
+        padding: 0.75rem 2rem; min-height: 48px;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        font-weight: 700; font-size: 1.1rem;
+        color: #fff; background: #e94560; border: none; border-radius: 6px;
+        cursor: none; touch-action: manipulation;
+      }
+      #btn-retry:hover { box-shadow: 0 4px 16px rgba(233,69,96,0.4); }
+
+      /* === Unity Container === */
+      #unity-container { position: absolute; }
+      #unity-container.unity-desktop { left: 50%; top: 50%; transform: translate(-50%, -50%); }
+      #unity-container.unity-mobile { position: fixed; width: 100%; height: 100%; }
+
+      #unity-canvas { background: #0e0e1a; cursor: default; }
+      .unity-mobile #unity-canvas { width: 100%; height: 100%; }
+
+      /* === Loading Bar === */
+      #unity-loading-bar {
+        position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+        display: none; flex-direction: column; align-items: center; gap: 1rem;
+      }
+      .loading-title {
+        font-weight: 900; font-size: 2rem; color: #e94560;
+        letter-spacing: -0.02em; text-transform: uppercase;
+      }
+      #unity-progress-bar-empty {
+        width: 280px; height: 6px;
+        background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden;
+      }
+      #unity-progress-bar-full {
+        width: 0%; height: 100%;
+        background: #e94560;
+        border-radius: 3px; transition: width 0.3s ease;
+      }
+      #loading-percentage {
+        font-family: ui-monospace, 'Cascadia Code', 'Courier New', monospace;
+        font-size: 0.9rem; color: #555570;
+      }
+      #loading-tip {
+        font-size: 0.85rem; color: #444458;
+        min-height: 1.4em;
+        transition: opacity 0.3s ease;
+      }
+
+      /* === Footer === */
+      #unity-footer { position: relative; display: flex; align-items: center; gap: 0.5rem; padding: 6px 0; }
+      .unity-mobile #unity-footer { display: none; }
+
+      #unity-fullscreen-button {
+        cursor: pointer; width: 38px; height: 38px;
+        background: url('TemplateData/fullscreen-button.png') no-repeat center;
+      }
+      #unity-build-title {
+        font-weight: 900; font-size: 1.1rem; color: #eaeaea;
+        letter-spacing: -0.01em; text-transform: uppercase;
+      }
+      #unity-credits {
+        margin-left: auto; font-size: 0.8rem; color: #555570;
+      }
+
+      /* === Warning Banner === */
+      #unity-warning {
+        position: absolute; left: 50%; top: 5%; transform: translateX(-50%);
+        z-index: 50; display: none;
+      }
+
+      /* === Mobile: restore default cursor === */
+      @media (hover: none) and (pointer: coarse) {
+        body { cursor: default; }
+        #btn-play, #btn-retry { cursor: default; }
+        .cursor-dot, .cursor-ring { display: none !important; }
+      }
+    </style>
   </head>
   <body>
-    <div id="unity-container" class="unity-desktop">
+    <!-- Custom cursor -->
+    <div class="cursor-dot" id="cursor-dot"></div>
+    <div class="cursor-ring" id="cursor-ring"></div>
+
+    <!-- Landing Screen -->
+    <div id="landing-screen">
+      <!-- Floating particles -->
+      <div class="particle" style="left:12%;width:3px;height:3px;animation-duration:8s;animation-delay:0s"></div>
+      <div class="particle" style="left:28%;width:5px;height:5px;animation-duration:12s;animation-delay:2s"></div>
+      <div class="particle" style="left:45%;width:3px;height:3px;animation-duration:9s;animation-delay:4s"></div>
+      <div class="particle" style="left:62%;width:4px;height:4px;animation-duration:11s;animation-delay:1s"></div>
+      <div class="particle" style="left:78%;width:3px;height:3px;animation-duration:10s;animation-delay:3s"></div>
+      <div class="particle" style="left:90%;width:5px;height:5px;animation-duration:13s;animation-delay:5s"></div>
+      <div class="particle" style="left:35%;width:4px;height:4px;animation-duration:14s;animation-delay:6s"></div>
+      <div class="particle" style="left:55%;width:3px;height:3px;animation-duration:7s;animation-delay:1.5s"></div>
+
+      <div class="landing-content">
+        <h1 class="landing-title">Corredor<span>Maluco</span></h1>
+        <p class="landing-subtitle">Sistemas Multimédia</p>
+
+        <div class="instruction-card">
+          <p class="instruction-label">Como jogar</p>
+          <div class="instruction-key">
+            <kbd>Espaço</kbd>
+            <span class="key-action">Saltar</span>
+          </div>
+        </div>
+
+        <button id="btn-play" type="button">Jogar</button>
+        <p class="landing-download-notice">~74 MB para descarregar</p>
+
+        <footer class="landing-credits">
+          <strong>Alberto Có</strong> &amp; <strong>Luzayadio Vila</strong>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Rotate Overlay (mobile portrait) -->
+    <div id="rotate-overlay">
+      <div class="rotate-content">
+        <div class="rotate-icon">&#x21BB;</div>
+        <p>Roda o dispositivo para landscape</p>
+      </div>
+    </div>
+
+    <!-- Error Overlay -->
+    <div id="error-overlay" style="display:none">
+      <div class="error-content">
+        <h2>Ocorreu um erro</h2>
+        <p id="error-message"></p>
+        <button id="btn-retry" type="button">Tentar Novamente</button>
+      </div>
+    </div>
+
+    <!-- Unity Container -->
+    <div id="unity-container" class="unity-desktop" style="display:none">
       <canvas id="unity-canvas" width=960 height=600 tabindex="-1"></canvas>
       <div id="unity-loading-bar">
-        <div id="unity-logo"></div>
+        <div class="loading-title">Corredor Maluco</div>
         <div id="unity-progress-bar-empty">
           <div id="unity-progress-bar-full"></div>
         </div>
+        <div id="loading-percentage">0%</div>
+        <div id="loading-tip"></div>
       </div>
-      <div id="unity-warning"> </div>
+      <div id="unity-warning"></div>
       <div id="unity-footer">
-        <div id="unity-logo-title-footer"></div>
         <div id="unity-fullscreen-button"></div>
         <div id="unity-build-title">Corredor Maluco</div>
+        <div id="unity-credits">Alberto Có &amp; Luzayadio Vila</div>
       </div>
     </div>
-    <script>
-      var canvas = document.querySelector("#unity-canvas");
 
-      // Shows a temporary message banner/ribbon for a few seconds, or
-      // a permanent error message on top of the canvas if type=='error'.
-      // If type=='warning', a yellow highlight color is used.
-      // Modify or remove this function to customize the visually presented
-      // way that non-critical warnings and error messages are presented to the
-      // user.
+    <script>
+      // === Custom Cursor ===
+      (function() {
+        var dot = document.getElementById('cursor-dot');
+        var ring = document.getElementById('cursor-ring');
+        var mouseX = 0, mouseY = 0;
+        var ringX = 0, ringY = 0;
+        var isTouchDevice = 'ontouchstart' in window;
+
+        if (isTouchDevice) return;
+
+        document.addEventListener('mousemove', function(e) {
+          mouseX = e.clientX;
+          mouseY = e.clientY;
+          dot.style.left = mouseX + 'px';
+          dot.style.top = mouseY + 'px';
+        });
+
+        function animateRing() {
+          ringX += (mouseX - ringX) * 0.15;
+          ringY += (mouseY - ringY) * 0.15;
+          ring.style.left = ringX + 'px';
+          ring.style.top = ringY + 'px';
+          requestAnimationFrame(animateRing);
+        }
+        animateRing();
+
+        // Hover effect on interactive elements
+        var hoverTargets = document.querySelectorAll('button, a, kbd');
+        hoverTargets.forEach(function(el) {
+          el.addEventListener('mouseenter', function() { ring.classList.add('hover'); });
+          el.addEventListener('mouseleave', function() { ring.classList.remove('hover'); });
+        });
+
+        // Click effect
+        document.addEventListener('mousedown', function() { dot.classList.add('click'); });
+        document.addEventListener('mouseup', function() { dot.classList.remove('click'); });
+      })();
+
+      // === Tips rotativas durante loading ===
+      var loadingTips = [
+        'Prime Espaço para saltar',
+        'Desvia-te dos obstáculos!',
+        'Quanto mais longe fores, maior a pontuação',
+        'Prime F para ecrã inteiro'
+      ];
+      var tipIndex = 0;
+      var tipInterval = null;
+
+      var canvas = document.querySelector("#unity-canvas");
+      var isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+      var landingScreen = document.getElementById('landing-screen');
+      var unityContainer = document.getElementById('unity-container');
+      var errorOverlay = document.getElementById('error-overlay');
+      var errorMessage = document.getElementById('error-message');
+
+      function showError(msg) {
+        errorMessage.textContent = msg;
+        errorOverlay.style.display = 'flex';
+      }
+
+      document.getElementById('btn-retry').addEventListener('click', function() {
+        errorOverlay.style.display = 'none';
+        location.reload();
+      });
+
+      // Warning banner
       function unityShowBanner(msg, type) {
         var warningBanner = document.querySelector("#unity-warning");
         function updateBannerVisibility() {
@@ -40,9 +494,9 @@
         var div = document.createElement('div');
         div.innerHTML = msg;
         warningBanner.appendChild(div);
-        if (type == 'error') div.style = 'background: red; padding: 10px;';
+        if (type == 'error') div.style = 'background: #e94560; color: #fff; padding: 10px; border-radius: 6px;';
         else {
-          if (type == 'warning') div.style = 'background: yellow; padding: 10px;';
+          if (type == 'warning') div.style = 'background: #f0a500; color: #1a1a2e; padding: 10px; border-radius: 6px;';
           setTimeout(function() {
             warningBanner.removeChild(div);
             updateBannerVisibility();
@@ -59,98 +513,95 @@
         frameworkUrl: buildUrl + "/webBuild.framework.js",
         codeUrl: buildUrl + "/webBuild.wasm",
         streamingAssetsUrl: "StreamingAssets",
-        companyName: "Alberto Có _ Luzayadio Vila",
+        companyName: "Alberto Có & Luzayadio Vila",
         productName: "Corredor Maluco",
         productVersion: "0.1",
         showBanner: unityShowBanner,
       };
 
-      // By default, Unity keeps WebGL canvas render target size matched with
-      // the DOM size of the canvas element (scaled by window.devicePixelRatio)
-      // Set this to false if you want to decouple this synchronization from
-      // happening inside the engine, and you would instead like to size up
-      // the canvas DOM size and WebGL render target sizes yourself.
-      // config.matchWebGLToCanvasSize = false;
-
-      // If you would like all file writes inside Unity Application.persistentDataPath
-      // directory to automatically persist so that the contents are remembered when
-      // the user revisits the site the next time, uncomment the following line:
-      // config.autoSyncPersistentDataPath = true;
-      // This autosyncing is currently not the default behavior to avoid regressing
-      // existing user projects that might rely on the earlier manual
-      // JS_FileSystem_Sync() behavior, but in future Unity version, this will be
-      // expected to change.
-
-      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
-        // Mobile device style: fill the whole browser client area with the game canvas:
-
-        var meta = document.createElement('meta');
-        meta.name = 'viewport';
-        meta.content = 'width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes';
-        document.getElementsByTagName('head')[0].appendChild(meta);
-        document.querySelector("#unity-container").className = "unity-mobile";
+      // Mobile setup
+      if (isMobile) {
+        unityContainer.className = "unity-mobile";
         canvas.className = "unity-mobile";
-
-        // To lower canvas resolution on mobile devices to gain some
-        // performance, uncomment the following line:
-        // config.devicePixelRatio = 1;
-
-
+        config.devicePixelRatio = 1;
       } else {
-        // Desktop style: Render the game canvas in a window that can be maximized to fullscreen:
         canvas.style.width = "960px";
         canvas.style.height = "600px";
       }
 
-      document.querySelector("#unity-loading-bar").style.display = "block";
+      // Rotating tips
+      function startTips() {
+        var tipEl = document.getElementById('loading-tip');
+        tipEl.textContent = loadingTips[0];
+        tipInterval = setInterval(function() {
+          tipIndex = (tipIndex + 1) % loadingTips.length;
+          tipEl.style.opacity = 0;
+          setTimeout(function() {
+            tipEl.textContent = loadingTips[tipIndex];
+            tipEl.style.opacity = 1;
+          }, 300);
+        }, 3000);
+      }
 
-      var script = document.createElement("script");
-      script.src = loaderUrl;
-      script.onload = () => {
-        createUnityInstance(canvas, config, (progress) => {
-          document.querySelector("#unity-progress-bar-full").style.width = 100 * progress + "%";
-              }).then((unityInstance) => {
-                document.querySelector("#unity-loading-bar").style.display = "none";
-                document.querySelector("#unity-fullscreen-button").onclick = () => {
-                  unityInstance.SetFullscreen(1);
-                };
+      function stopTips() {
+        if (tipInterval) clearInterval(tipInterval);
+      }
 
-                // Unloading web content from DOM so that browser GC can run can be tricky to get right.
-                // This code snippet shows how to correctly implement a Unity content Unload mechanism to a web page.
+      // Play button — gate de download
+      document.getElementById('btn-play').addEventListener('click', function() {
+        // Hide custom cursor when game starts
+        document.body.style.cursor = 'default';
+        var dot = document.getElementById('cursor-dot');
+        var ring = document.getElementById('cursor-ring');
+        if (dot) dot.style.display = 'none';
+        if (ring) ring.style.display = 'none';
 
-                // Unloading Unity content enables a web page to reclaim the memory used by Unity, e.g. for
-                // the purpose of later loading another Unity content instance on the _same_ web page.
+        landingScreen.classList.add('fade-out');
+        setTimeout(function() {
+          landingScreen.style.display = 'none';
+          unityContainer.style.display = '';
+          document.querySelector("#unity-loading-bar").style.display = "flex";
+          startTips();
+          loadUnity();
+        }, 500);
+      });
 
-                // When using this functionality, take caution to carefully make sure to clear all JavaScript code,
-                // DOM element and event handler references to the old content you may have retained, or
-                // otherwise the browser's garbage collector will be unable to reclaim the old page.
-
-                // N.b. Unity content does _not_ need to be manually unloaded when the user is navigating away from
-                // the current page to another web page. The browser will take care to clear memory of old visited
-                // pages automatically. This functionality is only needed if you want to switch between loading
-                // multiple Unity builds on a single web page.
-                var quit = document.createElement("button");
-                quit.style = "margin-left: 5px; background-color: lightgray; border: none; padding: 5px; cursor: pointer";
-                quit.innerHTML = "Unload";
-                document.querySelector("#unity-build-title").appendChild(quit);
-                quit.onclick = () => {
-                  // Quit Unity application execution
-                  unityInstance.Quit().then(() => {
-                    // Remove DOM elements from the page so GC can run
-                    document.querySelector("#unity-container").remove();
-                    canvas = null;
-                    // Remover script elements from the page so GC can run
-                    script.remove();
-                    script = null;
-                  });
-                };
-              }).catch((message) => {
-                alert(message);
-              });
+      function loadUnity() {
+        var script = document.createElement("script");
+        script.src = loaderUrl;
+        script.onload = function() {
+          createUnityInstance(canvas, config, function(progress) {
+            document.querySelector("#unity-progress-bar-full").style.width = (100 * progress) + "%";
+            document.getElementById('loading-percentage').textContent = Math.round(100 * progress) + '%';
+          }).then(function(unityInstance) {
+            document.querySelector("#unity-loading-bar").style.display = "none";
+            stopTips();
+            document.querySelector("#unity-fullscreen-button").onclick = function() {
+              unityInstance.SetFullscreen(1);
             };
+          }).catch(function(message) {
+            stopTips();
+            showError(message);
+          });
+        };
+        script.onerror = function() {
+          showError('Não foi possível carregar o jogo. Verifica a tua ligação à internet.');
+        };
+        document.body.appendChild(script);
+      }
 
-      document.body.appendChild(script);
-
+      // Fullscreen shortcut (F key)
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'f' || e.key === 'F') {
+          if (document.activeElement === canvas) return;
+          if (!document.fullscreenElement) {
+            var el = document.getElementById('unity-container');
+            if (el && el.style.display !== 'none' && el.requestFullscreen) {
+              el.requestFullscreen();
+            }
+          }
+        }
+      });
     </script>
   </body>
 </html>
